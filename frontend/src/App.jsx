@@ -10,6 +10,7 @@ import {
   Search,
   User,
 } from 'lucide-react'
+import SummaryCards from './SummaryCards'
 
 const menu = [
   { name: 'Dashboard', icon: LayoutDashboard, active: true },
@@ -89,6 +90,7 @@ export default function App() {
             </div>
           </div>
         </header>
+       <SummaryCards />
       </main>
     </div>
   )
