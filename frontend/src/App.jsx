@@ -1,122 +1,95 @@
-import { useState } from 'react'
-import heroImg from './assets/hero.png'
-import reactLogo from './assets/react.svg'
-import viteLogo from './assets/vite.svg'
-import './App.css'
+import {
+  LayoutDashboard,
+  BarChart3,
+  Compass,
+  FileText,
+  Thermometer,
+  Receipt,
+  Bell,
+  Settings,
+  Search,
+  User,
+} from 'lucide-react'
 
-function App() {
-  const [count, setCount] = useState(0)
+const menu = [
+  { name: 'Dashboard', icon: LayoutDashboard, active: true },
+  { name: 'Analytics', icon: BarChart3 },
+  { name: 'Track & Trace', icon: Compass },
+  { name: 'Documents', icon: FileText },
+  { name: 'Cold Chain', icon: Thermometer },
+  { name: 'Quotes', icon: Receipt },
+  { name: 'Notifications', icon: Bell, badge: 12 },
+  { name: 'Settings', icon: Settings },
+]
 
+const tabs = ['All (30)', 'Air (10)', 'Sea (15)', 'Road (5)']
+
+export default function App() {
   return (
-    <>
-      <section id="center">
-        <div className="hero">
-          <img src={heroImg} className="base" width="170" height="179" alt="" />
-          <img src={reactLogo} className="framework" alt="React logo" />
-          <img src={viteLogo} className="vite" alt="Vite logo" />
+    <div className="flex min-h-screen bg-slate-100 text-slate-700">
+      {/* Sidebar */}
+      <aside className="w-64 bg-white p-4 shadow-sm">
+        <div className="mb-8 px-3 text-2xl font-bold text-teal-600">
+          GulfPharmaOS
         </div>
-        <div>
-          <h1>Get started</h1>
-          <p>
-            Edit <code>src/App.jsx</code> and save to test <code>HMR</code>
-          </p>
-        </div>
-        <button
-          type="button"
-          className="counter"
-          onClick={() => setCount((count) => count + 1)}
-        >
-          Count is {count}
-        </button>
-      </section>
+        <nav className="space-y-1">
+          {menu.map((item) => (
+            <div
+              key={item.name}
+              className={
+                'flex items-center gap-3 rounded-full px-4 py-3 text-sm font-medium ' +
+                (item.active
+                  ? 'bg-teal-100 text-teal-700'
+                  : 'text-slate-500 hover:bg-slate-100')
+              }
+            >
+              <item.icon size={20} />
+              <span className="flex-1">{item.name}</span>
+              {item.badge && (
+                <span className="rounded-full bg-red-100 px-2 py-0.5 text-xs text-red-600">
+                  {item.badge}
+                </span>
+              )}
+            </div>
+          ))}
+        </nav>
+      </aside>
 
-      <div className="ticks"></div>
+      {/* Main area */}
+      <main className="flex-1 p-6">
+        <header className="flex items-center justify-between">
+          <div>
+            <h1 className="text-2xl font-bold text-slate-800">Dashboard</h1>
+            <p className="text-sm text-slate-400">Last updated: 5 min ago</p>
+          </div>
 
-      <section id="next-steps">
-        <div id="docs">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#documentation-icon"></use>
-          </svg>
-          <h2>Documentation</h2>
-          <p>Your questions, answered</p>
-          <ul>
-            <li>
-              <a href="https://vite.dev/" target="_blank">
-                <img className="logo" src={viteLogo} alt="" />
-                Explore Vite
-              </a>
-            </li>
-            <li>
-              <a href="https://react.dev/" target="_blank">
-                <img className="button-icon" src={reactLogo} alt="" />
-                Learn more
-              </a>
-            </li>
-          </ul>
-        </div>
-        <div id="social">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#social-icon"></use>
-          </svg>
-          <h2>Connect with us</h2>
-          <p>Join the Vite community</p>
-          <ul>
-            <li>
-              <a href="https://github.com/vitejs/vite" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
+          <div className="flex items-center gap-2">
+            <div className="flex overflow-hidden rounded-lg bg-white shadow-sm">
+              {tabs.map((tab, i) => (
+                <button
+                  key={tab}
+                  className={
+                    'px-4 py-2 text-sm font-medium ' +
+                    (i === 0 ? 'bg-teal-600 text-white' : 'text-slate-600')
+                  }
                 >
-                  <use href="/icons.svg#github-icon"></use>
-                </svg>
-                GitHub
-              </a>
-            </li>
-            <li>
-              <a href="https://chat.vite.dev/" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#discord-icon"></use>
-                </svg>
-                Discord
-              </a>
-            </li>
-            <li>
-              <a href="https://x.com/vite_js" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#x-icon"></use>
-                </svg>
-                X.com
-              </a>
-            </li>
-            <li>
-              <a href="https://bsky.app/profile/vite.dev" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#bluesky-icon"></use>
-                </svg>
-                Bluesky
-              </a>
-            </li>
-          </ul>
-        </div>
-      </section>
-
-      <div className="ticks"></div>
-      <section id="spacer"></section>
-    </>
+                  {tab}
+                </button>
+              ))}
+            </div>
+            <div className="flex items-center gap-2 rounded-lg bg-white px-3 py-2 shadow-sm">
+              <input
+                placeholder="Search batch no."
+                className="w-40 text-sm outline-none"
+              />
+              <Search size={16} className="text-slate-400" />
+            </div>
+            <div className="rounded-full bg-slate-200 p-2">
+              <User size={20} />
+            </div>
+          </div>
+        </header>
+      </main>
+    </div>
   )
 }
-
-export default App
