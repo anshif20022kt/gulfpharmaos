@@ -233,7 +233,7 @@ export function QuotesPage() {
   )
 }
 
-export function NotificationsPage({ notifications, setNotifications }) {
+export function NotificationsPage({ notifications, setNotifications, hideBreach = false }) {
   return (
     <Card title="Notifications" note="Click a notification to mark it as read">
       <button
@@ -243,7 +243,7 @@ export function NotificationsPage({ notifications, setNotifications }) {
         Mark all as read
       </button>
       <div className="space-y-3">
-        {notifications.map(n => (
+        {notifications.filter(n => !hideBreach || !/temperature|breach/i.test(n.text)).map(n => (
           <button
             key={n.id}
             onClick={() => setNotifications(notifications.map(x => x.id === n.id ? { ...x, read: true } : x))}
@@ -261,13 +261,11 @@ export function NotificationsPage({ notifications, setNotifications }) {
   )
 }
 
-export function SettingsPage() {
-  const [emailAlerts, setEmailAlerts] = useState(true)
-  const [breachAlerts, setBreachAlerts] = useState(true)
+export function SettingsPage({ emailAlerts, setEmailAlerts, breachAlerts, setBreachAlerts }) {
   const [language, setLanguage] = useState('English')
 
   return (
-    <Card title="Settings" note="These preferences are temporary until backend persistence is implemented.">
+    <Card title="Settings" note="Preferences are saved in this browser. Email delivery needs a mail server, which is not connected in this demo.">
       <div className="grid max-w-md gap-4">
         <label className="flex justify-between rounded-lg border p-4 text-sm">
           Email alerts
@@ -280,7 +278,7 @@ export function SettingsPage() {
         <label className="text-sm">Language
           <select value={language} onChange={e => setLanguage(e.target.value)} className="mt-2 block w-full rounded-lg border p-2">
             <option>English</option>
-            <option>Arabic</option>
+            <option disabled>Arabic (coming soon)</option>
           </select>
         </label>
       </div>

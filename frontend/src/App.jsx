@@ -17,6 +17,8 @@ import SummaryCards from './SummaryCards'
 import Charts from './Charts'
 import Watchlist from './Watchlist'
 import MLPrediction from './MLPrediction'
+import MLInsights from './MLInsights'
+import usePersistentState from './usePersistentState'
 import { shipments, initialNotifications } from './data'
 import {
   DocumentsPage,
@@ -47,8 +49,10 @@ export default function App() {
   const [query, setQuery] = useState('')
   const [notifications, setNotifications] = useState(initialNotifications)
   const [focusBatch, setFocusBatch] = useState(shipments[0].batch)
+  const [emailAlerts, setEmailAlerts] = usePersistentState('emailAlerts', true)
+  const [breachAlerts, setBreachAlerts] = usePersistentState('breachAlerts', true)
 
-  const unread = notifications.filter((n) => !n.read).length
+  const unread = notifications.filter((n) => !n.read && (breachAlerts || !/temperature|breach/i.test(n.text))).length
 
   const visible = shipments.filter((s) => {
     const modeOk = mode === 'All' || s.mode === mode
@@ -126,16 +130,28 @@ export default function App() {
             <Watchlist shipments={visible} focus={focus} onSelect={setFocusBatch} />
           </>
         )}
-        {page === 'Analytics' && <Charts />}
+        {page === 'Analytics' && (
+          <>
+            <Charts />
+            <MLInsights />
+          </>
+        )}
         {page === 'ML Predictions' && <MLPrediction />}
         {page === 'Track & Trace' && <TrackPage />}
         {page === 'Documents' && <DocumentsLive />}
         {page === 'Cold Chain' && <ColdChainPage />}
         {page === 'Quotes' && <QuotesPage />}
         {page === 'Notifications' && (
-          <NotificationsPage notifications={notifications} setNotifications={setNotifications} />
+          <NotificationsPage notifications={notifications} setNotifications={setNotifications} hideBreach={!breachAlerts} />
         )}
-        {page === 'Settings' && <SettingsPage />}
+        {page === 'Settings' && (
+          <SettingsPage
+            emailAlerts={emailAlerts}
+            setEmailAlerts={setEmailAlerts}
+            breachAlerts={breachAlerts}
+            setBreachAlerts={setBreachAlerts}
+          />
+        )}
       </main>
     </div>
   )

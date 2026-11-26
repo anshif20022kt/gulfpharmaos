@@ -145,3 +145,39 @@ def get_prediction_history(
         }
         for record in records
     ]
+
+
+@router.get("/feature-importance")
+def feature_importance():
+    model = get_model()
+    names = model.named_steps["preprocessor"].get_feature_names_out()
+    scores = model.named_steps["model"].feature_importances_
+
+    totals = {}
+    for name, score in zip(names, scores):
+        clean = name.split("__", 1)[-1]
+        if clean.startswith("transport_mode_"):
+            clean = "transport_mode"
+        totals[clean] = totals.get(clean, 0) + float(score)
+
+    ranked = sorted(totals.items(), key=lambda item: item[1], reverse=True)
+    return [
+        {"feature": key, "importance": round(value, 4)}
+        for key, value in ranked
+    ]
+
+
+@router.get("/delay-by-mode")
+def delay_by_mode():
+    data_file = Path(__file__).resolve().parent / "data" / "historical_shipments.csv"
+    df = pd.read_csv(data_file)
+    grouped = df.groupby("transport_mode")["is_delayed"].agg(["mean", "count"]).reset_index()
+
+    return [
+        {
+            "transport_mode": row["transport_mode"],
+            "delay_rate_percent": round(float(row["mean"]) * 100, 1),
+            "shipments": int(row["count"]),
+        }
+        for _, row in grouped.iterrows()
+    ]
