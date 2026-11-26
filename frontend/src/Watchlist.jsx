@@ -71,7 +71,7 @@ function Table({ shipments, focusBatch, onSelect }) {
         </tbody>
       </table>
       {shipments.length === 0 && (
-        <div className="py-10 text-center text-sm text-slate-400">No shipments match your filter.</div>
+        <div className="py-10 text-center text-sm text-slate-400">No shipments found for this filter.</div>
       )}
     </div>
   )

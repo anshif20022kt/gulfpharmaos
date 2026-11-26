@@ -3,7 +3,7 @@ import { shipments } from './data'
 
 const count = (fn) => shipments.filter(fn).length
 
-function StatCard({ icon: Icon, iconStyle, total, title, rows }) {
+function StatCard({ icon: Icon, iconStyle, total, title, rows, onSelect, active }) {
   return (
     <div className="flex flex-1 items-center gap-6 rounded-2xl bg-white p-6 shadow-sm">
       <div className="flex items-center gap-4">
@@ -18,20 +18,20 @@ function StatCard({ icon: Icon, iconStyle, total, title, rows }) {
 
       <div className="flex-1 divide-y divide-slate-100">
         {rows.map((row) => (
-          <div key={row.label} className="flex items-center justify-between py-2 text-sm">
+          <button type="button" key={row.label} onClick={() => onSelect && onSelect(row.label)} className={'flex w-full items-center justify-between py-2 text-left text-sm hover:bg-slate-50 ' + (active === row.label ? 'font-bold text-teal-700' : '')}>
             <span className="text-slate-600">{row.label}</span>
             <span className="flex items-center gap-1 font-semibold text-slate-800">
               {row.value}
               <ChevronRight size={14} className="text-slate-400" />
             </span>
-          </div>
+          </button>
         ))}
       </div>
     </div>
   )
 }
 
-export default function SummaryCards() {
+export default function SummaryCards({ onSelect, active }) {
   const shipmentStats = [
     { label: 'Booked', value: count((s) => s.status === 'Booked') },
     { label: 'In Transit', value: count((s) => s.status === 'In Transit') },
@@ -52,6 +52,8 @@ export default function SummaryCards() {
         total={shipments.length}
         title="Total Shipments"
         rows={shipmentStats}
+        onSelect={onSelect}
+        active={active}
       />
       <StatCard
         icon={AlertTriangle}
@@ -59,6 +61,8 @@ export default function SummaryCards() {
         total={count((s) => s.exception)}
         title="Shipments with Exceptions"
         rows={exceptionStats}
+        onSelect={onSelect}
+        active={active}
       />
     </div>
   )

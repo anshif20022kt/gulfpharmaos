@@ -18,6 +18,7 @@ import Charts from './Charts'
 import Watchlist from './Watchlist'
 import MLPrediction from './MLPrediction'
 import MLInsights from './MLInsights'
+import { matchesFilter } from './filters'
 import usePersistentState from './usePersistentState'
 import { shipments, initialNotifications } from './data'
 import {
@@ -49,6 +50,12 @@ export default function App() {
   const [query, setQuery] = useState('')
   const [notifications, setNotifications] = useState(initialNotifications)
   const [focusBatch, setFocusBatch] = useState(shipments[0].batch)
+  const [filter, setFilter] = useState(null)
+
+  function selectFilter(key) {
+    setFilter(key)
+    setTimeout(() => document.getElementById('watchlist')?.scrollIntoView({ behavior: 'smooth' }), 50)
+  }
   const [emailAlerts, setEmailAlerts] = usePersistentState('emailAlerts', true)
   const [breachAlerts, setBreachAlerts] = usePersistentState('breachAlerts', true)
 
@@ -58,7 +65,7 @@ export default function App() {
     const modeOk = mode === 'All' || s.mode === mode
     const q = query.trim().toLowerCase()
     const searchOk = q === '' || s.batch.toLowerCase().includes(q) || s.product.toLowerCase().includes(q)
-    return modeOk && searchOk
+    return modeOk && searchOk && matchesFilter(s, filter)
   })
   const focus = shipments.find((s) => s.batch === focusBatch) || shipments[0]
 
@@ -125,9 +132,17 @@ export default function App() {
 
         {page === 'Dashboard' && (
           <>
-            <SummaryCards />
+            <SummaryCards onSelect={selectFilter} active={filter} />
             <Charts />
-            <Watchlist shipments={visible} focus={focus} onSelect={setFocusBatch} />
+            <div id="watchlist">
+              {filter && (
+                <div className="mt-6 flex items-center justify-between rounded-xl bg-teal-50 px-4 py-3 text-sm text-teal-800">
+                  <span>Showing: <strong>{filter}</strong> ({visible.length} shipment{visible.length === 1 ? '' : 's'})</span>
+                  <button onClick={() => setFilter(null)} className="font-semibold underline">Clear</button>
+                </div>
+              )}
+              <Watchlist shipments={visible} focus={focus} onSelect={setFocusBatch} />
+            </div>
           </>
         )}
         {page === 'Analytics' && (
