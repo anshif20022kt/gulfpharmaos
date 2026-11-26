@@ -1,3 +1,4 @@
+import DocumentsLive from './DocumentsLive'
 import { useState } from 'react'
 import {
   LayoutDashboard,
@@ -124,7 +125,7 @@ export default function App() {
         )}
         {page === 'Analytics' && <Charts />}
         {page === 'Track & Trace' && <TrackPage />}
-        {page === 'Documents' && <DocumentsPage />}
+        {page === 'Documents' && <DocumentsLive />}
         {page === 'Cold Chain' && <ColdChainPage />}
         {page === 'Quotes' && <QuotesPage />}
         {page === 'Notifications' && (

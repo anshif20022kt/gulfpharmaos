@@ -120,3 +120,8 @@ def delete_shipment(batch: str, db: Session = Depends(get_db)):
 from notifications import router as notifications_router
 
 app.include_router(notifications_router)
+
+
+from documents_api import router as documents_router
+
+app.include_router(documents_router)
