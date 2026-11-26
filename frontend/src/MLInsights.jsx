@@ -13,12 +13,46 @@ const labels = {
   handover_count: 'Handovers',
 }
 
+const groupOptions = [
+  ['transport_mode', 'Transport mode'],
+  ['documentation_complete', 'Documentation'],
+  ['customs_band', 'Customs risk'],
+]
+
+const metricOptions = [
+  ['delay_rate_percent', 'Delay rate', '%'],
+  ['avg_departure_delay', 'Avg departure delay', ' h'],
+  ['avg_congestion', 'Avg congestion', ''],
+  ['avg_customs_risk', 'Avg customs risk', ''],
+  ['avg_route_risk', 'Avg route risk', ''],
+]
+
 function Card({ title, note, children }) {
   return (
     <div className="mt-6 rounded-2xl bg-white p-6 shadow-sm">
       <h2 className="text-lg font-bold text-slate-800">{title}</h2>
       <p className="mb-4 text-xs text-slate-400">{note}</p>
       {children}
+    </div>
+  )
+}
+
+function Switch({ options, value, onChange }) {
+  return (
+    <div className="inline-flex flex-wrap overflow-hidden rounded-lg border border-slate-200">
+      {options.map(([key, label]) => (
+        <button
+          type="button"
+          key={key}
+          onClick={() => onChange(key)}
+          className={
+            'px-4 py-2 text-sm font-medium ' +
+            (value === key ? 'bg-teal-600 text-white' : 'bg-white text-slate-600 hover:bg-slate-50')
+          }
+        >
+          {label}
+        </button>
+      ))}
     </div>
   )
 }
@@ -39,31 +73,101 @@ function BarRow({ label, text, percent, color }) {
 
 export default function MLInsights() {
   const [importance, setImportance] = useState([])
-  const [modes, setModes] = useState([])
+  const [rows, setRows] = useState([])
+  const [groupBy, setGroupBy] = useState('transport_mode')
+  const [metric, setMetric] = useState('delay_rate_percent')
   const [error, setError] = useState('')
 
   useEffect(() => {
-    async function load() {
+    async function loadImportance() {
       try {
-        const [a, b] = await Promise.all([
-          fetch('/api/ml/feature-importance'),
-          fetch('/api/ml/delay-by-mode'),
-        ])
-        if (!a.ok || !b.ok) throw new Error('Could not load ML insights.')
-        setImportance(await a.json())
-        setModes(await b.json())
+        const res = await fetch('/api/ml/feature-importance')
+        if (!res.ok) throw new Error('Could not load feature importance.')
+        setImportance(await res.json())
       } catch (err) {
         setError(err.message || 'Could not load ML insights.')
       }
     }
-    load()
+    loadImportance()
   }, [])
 
+  useEffect(() => {
+    async function loadCompare() {
+      try {
+        setError('')
+        const res = await fetch(`/api/ml/compare?group_by=${groupBy}`)
+        if (!res.ok) throw new Error('Could not load comparison.')
+        setRows(await res.json())
+      } catch (err) {
+        setError(err.message || 'Could not load comparison.')
+      }
+    }
+    loadCompare()
+  }, [groupBy])
+
   const topScore = importance.length ? importance[0].importance : 1
+  const metricInfo = metricOptions.find(m => m[0] === metric)
+  const maxValue = Math.max(...rows.map(r => r[metric]), 1)
 
   return (
     <>
       {error && <p className="mt-6 rounded-lg bg-red-50 p-3 text-sm text-red-700">{error}</p>}
+
+      <Card
+        title="Compare shipment groups"
+        note="Switch the grouping and the metric to compare · Historical dataset (synthetic)"
+      >
+        <div className="mb-5 flex flex-wrap items-center gap-x-8 gap-y-4">
+          <div>
+            <p className="mb-2 text-xs font-medium text-slate-500">Group by</p>
+            <Switch options={groupOptions} value={groupBy} onChange={setGroupBy} />
+          </div>
+          <div>
+            <p className="mb-2 text-xs font-medium text-slate-500">Metric</p>
+            <Switch options={metricOptions.map(m => [m[0], m[1]])} value={metric} onChange={setMetric} />
+          </div>
+        </div>
+
+        {rows.map(row => (
+          <BarRow
+            key={row.group}
+            label={`${row.group} (${row.shipments.toLocaleString()} shipments)`}
+            text={`${row[metric]}${metricInfo[2]}`}
+            percent={metric === 'delay_rate_percent' ? row[metric] : (row[metric] / maxValue) * 100}
+            color={metric === 'delay_rate_percent' ? 'bg-amber-500' : 'bg-teal-600'}
+          />
+        ))}
+
+        <div className="mt-6 overflow-x-auto">
+          <table className="w-full text-left text-sm">
+            <thead>
+              <tr className="border-b border-slate-100 text-slate-500">
+                <th className="px-3 py-3">Group</th>
+                <th className="px-3 py-3">Shipments</th>
+                {metricOptions.map(m => (
+                  <th key={m[0]} className={'px-3 py-3 ' + (m[0] === metric ? 'text-teal-700' : '')}>{m[1]}</th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map(row => (
+                <tr key={row.group} className="border-b border-slate-50">
+                  <td className="px-3 py-3 font-medium text-slate-700">{row.group}</td>
+                  <td className="px-3 py-3 text-slate-600">{row.shipments.toLocaleString()}</td>
+                  {metricOptions.map(m => (
+                    <td
+                      key={m[0]}
+                      className={'px-3 py-3 ' + (m[0] === metric ? 'font-semibold text-teal-700' : 'text-slate-600')}
+                    >
+                      {row[m[0]]}{m[2]}
+                    </td>
+                  ))}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </Card>
 
       <Card
         title="What drives shipment delays?"
@@ -76,21 +180,6 @@ export default function MLInsights() {
             text={`${(item.importance * 100).toFixed(1)}%`}
             percent={(item.importance / topScore) * 100}
             color="bg-teal-600"
-          />
-        ))}
-      </Card>
-
-      <Card
-        title="Delay rate by transport mode"
-        note="From the historical shipment dataset · Synthetic data"
-      >
-        {modes.map(item => (
-          <BarRow
-            key={item.transport_mode}
-            label={`${item.transport_mode} (${item.shipments.toLocaleString()} shipments)`}
-            text={`${item.delay_rate_percent}%`}
-            percent={item.delay_rate_percent}
-            color="bg-amber-500"
           />
         ))}
       </Card>

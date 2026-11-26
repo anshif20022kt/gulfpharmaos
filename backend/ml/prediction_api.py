@@ -181,3 +181,42 @@ def delay_by_mode():
         }
         for _, row in grouped.iterrows()
     ]
+
+
+@router.get("/compare")
+def compare(group_by: Literal["transport_mode", "documentation_complete", "customs_band"] = "transport_mode"):
+    data_file = Path(__file__).resolve().parent / "data" / "historical_shipments.csv"
+    df = pd.read_csv(data_file)
+
+    if group_by == "documentation_complete":
+        df["group"] = df["documentation_complete"].astype(int).map({1: "Complete", 0: "Incomplete"})
+    elif group_by == "customs_band":
+        df["group"] = pd.cut(
+            df["customs_risk_score"],
+            bins=[-1, 33, 66, 100],
+            labels=["Low (0-33)", "Medium (34-66)", "High (67-100)"],
+        ).astype(str)
+    else:
+        df["group"] = df["transport_mode"]
+
+    grouped = df.groupby("group").agg(
+        shipments=("is_delayed", "size"),
+        delay_rate=("is_delayed", "mean"),
+        avg_departure_delay=("departure_delay_hours", "mean"),
+        avg_congestion=("congestion_score", "mean"),
+        avg_customs_risk=("customs_risk_score", "mean"),
+        avg_route_risk=("route_risk_score", "mean"),
+    ).reset_index()
+
+    return [
+        {
+            "group": row["group"],
+            "shipments": int(row["shipments"]),
+            "delay_rate_percent": round(float(row["delay_rate"]) * 100, 1),
+            "avg_departure_delay": round(float(row["avg_departure_delay"]), 1),
+            "avg_congestion": round(float(row["avg_congestion"]), 1),
+            "avg_customs_risk": round(float(row["avg_customs_risk"]), 1),
+            "avg_route_risk": round(float(row["avg_route_risk"]), 1),
+        }
+        for _, row in grouped.iterrows()
+    ]
