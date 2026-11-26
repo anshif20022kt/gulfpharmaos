@@ -1,0 +1,19 @@
+{
+    "model": "RandomForestClassifier",
+    "training_records": 4000,
+    "testing_records": 1000,
+    "features": [
+        "transport_mode",
+        "planned_transit_days",
+        "route_risk_score",
+        "carrier_reliability_score",
+        "customs_risk_score",
+        "weather_risk_score",
+        "documentation_complete",
+        "departure_delay_hours",
+        "congestion_score",
+        "handover_count"
+    ],
+    "dataset": "Synthetic shipment dataset",
+    "target": "is_delayed"
+}

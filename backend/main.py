@@ -130,3 +130,8 @@ app.include_router(documents_router)
 from tasks_api import router as tasks_router
 
 app.include_router(tasks_router)
+
+from ml.prediction_api import router as ml_router
+
+app.include_router(ml_router)
+

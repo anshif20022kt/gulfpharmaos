@@ -52,3 +52,32 @@ class Notification(Base):
     created_at: Mapped[datetime] = mapped_column(
         DateTime, default=datetime.utcnow, nullable=False
     )
+
+
+class PredictionHistory(Base):
+    __tablename__ = "prediction_history"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
+
+    transport_mode: Mapped[str] = mapped_column(String(30), nullable=False)
+    planned_transit_days: Mapped[int] = mapped_column(Integer, nullable=False)
+    route_risk_score: Mapped[int] = mapped_column(Integer, nullable=False)
+    carrier_reliability_score: Mapped[int] = mapped_column(Integer, nullable=False)
+    customs_risk_score: Mapped[int] = mapped_column(Integer, nullable=False)
+    weather_risk_score: Mapped[int] = mapped_column(Integer, nullable=False)
+    documentation_complete: Mapped[bool] = mapped_column(Boolean, nullable=False)
+    departure_delay_hours: Mapped[float] = mapped_column(Float, nullable=False)
+    congestion_score: Mapped[int] = mapped_column(Integer, nullable=False)
+    handover_count: Mapped[int] = mapped_column(Integer, nullable=False)
+
+    prediction: Mapped[int] = mapped_column(Integer, nullable=False)
+    result: Mapped[str] = mapped_column(String(30), nullable=False)
+    delay_probability: Mapped[float] = mapped_column(Float, nullable=False)
+    risk_level: Mapped[str] = mapped_column(String(20), nullable=False)
+
+    model: Mapped[str] = mapped_column(String(100), nullable=False)
+    dataset: Mapped[str] = mapped_column(String(100), nullable=False)
+
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime, default=datetime.utcnow, nullable=False
+    )

@@ -11,10 +11,12 @@ import {
   Settings,
   Search,
   User,
+  Activity,
 } from 'lucide-react'
 import SummaryCards from './SummaryCards'
 import Charts from './Charts'
 import Watchlist from './Watchlist'
+import MLPrediction from './MLPrediction'
 import { shipments, initialNotifications } from './data'
 import {
   DocumentsPage,
@@ -28,6 +30,7 @@ import {
 const menu = [
   { name: 'Dashboard', icon: LayoutDashboard },
   { name: 'Analytics', icon: BarChart3 },
+  { name: 'ML Predictions', icon: Activity },
   { name: 'Track & Trace', icon: Compass },
   { name: 'Documents', icon: FileText },
   { name: 'Cold Chain', icon: Thermometer },
@@ -124,6 +127,7 @@ export default function App() {
           </>
         )}
         {page === 'Analytics' && <Charts />}
+        {page === 'ML Predictions' && <MLPrediction />}
         {page === 'Track & Trace' && <TrackPage />}
         {page === 'Documents' && <DocumentsLive />}
         {page === 'Cold Chain' && <ColdChainPage />}

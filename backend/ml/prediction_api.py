@@ -1,0 +1,147 @@
+from pathlib import Path
+from typing import Literal
+
+import joblib
+import pandas as pd
+from fastapi import APIRouter, Depends, HTTPException, Query
+from pydantic import BaseModel, Field
+from sqlalchemy.orm import Session
+
+from database import get_db
+from models import PredictionHistory
+
+router = APIRouter(prefix="/api/ml", tags=["Machine Learning"])
+
+MODEL_PATH = (
+    Path(__file__).resolve().parent
+    / "artifacts"
+    / "delay_model.joblib"
+)
+
+_model = None
+
+
+class DelayPredictionInput(BaseModel):
+    transport_mode: Literal["Air", "Sea", "Road"]
+    planned_transit_days: int = Field(gt=0)
+    route_risk_score: int = Field(ge=0, le=100)
+    carrier_reliability_score: int = Field(ge=0, le=100)
+    customs_risk_score: int = Field(ge=0, le=100)
+    weather_risk_score: int = Field(ge=0, le=100)
+    documentation_complete: bool
+    departure_delay_hours: float = Field(ge=0)
+    congestion_score: int = Field(ge=0, le=100)
+    handover_count: int = Field(ge=0)
+
+
+def get_model():
+    global _model
+
+    if _model is None:
+        if not MODEL_PATH.exists():
+            raise HTTPException(
+                status_code=503,
+                detail="Delay prediction model is not available.",
+            )
+        try:
+            _model = joblib.load(MODEL_PATH)
+        except Exception:
+            raise HTTPException(
+                status_code=503,
+                detail="Could not load the delay prediction model.",
+            )
+
+    return _model
+
+
+@router.get("/health")
+def ml_health():
+    return {
+        "status": "ready" if MODEL_PATH.exists() else "model_missing",
+        "model": "RandomForestClassifier",
+        "dataset": "Synthetic shipment dataset",
+    }
+
+
+@router.post("/predict-delay")
+def predict_delay(
+    data: DelayPredictionInput,
+    db: Session = Depends(get_db),
+):
+    model = get_model()
+
+    features = data.model_dump()
+    features["documentation_complete"] = int(
+        features["documentation_complete"]
+    )
+
+    input_data = pd.DataFrame([features])
+
+    prediction = int(model.predict(input_data)[0])
+    probability = float(model.predict_proba(input_data)[0][1])
+
+    if probability >= 0.70:
+        risk_level = "High"
+    elif probability >= 0.40:
+        risk_level = "Medium"
+    else:
+        risk_level = "Low"
+
+    result = "Delayed" if prediction else "On time"
+
+    record = PredictionHistory(
+        **data.model_dump(),
+        prediction=prediction,
+        result=result,
+        delay_probability=round(probability, 4),
+        risk_level=risk_level,
+        model="RandomForestClassifier",
+        dataset="Synthetic shipment dataset",
+    )
+
+    db.add(record)
+    db.commit()
+    db.refresh(record)
+
+    return {
+        "id": record.id,
+        "prediction": prediction,
+        "result": result,
+        "delay_probability": round(probability, 4),
+        "delay_probability_percent": round(probability * 100, 2),
+        "risk_level": risk_level,
+        "model": "RandomForestClassifier",
+        "dataset": "Synthetic shipment dataset",
+        "created_at": record.created_at.isoformat(),
+        "disclaimer": "Experimental prediction based on synthetic training data.",
+    }
+
+
+@router.get("/history")
+def get_prediction_history(
+    limit: int = Query(default=50, ge=1, le=200),
+    db: Session = Depends(get_db),
+):
+    records = (
+        db.query(PredictionHistory)
+        .order_by(PredictionHistory.created_at.desc())
+        .limit(limit)
+        .all()
+    )
+
+    return [
+        {
+            "id": record.id,
+            "transport_mode": record.transport_mode,
+            "planned_transit_days": record.planned_transit_days,
+            "prediction": record.prediction,
+            "result": record.result,
+            "delay_probability": record.delay_probability,
+            "delay_probability_percent": round(
+                record.delay_probability * 100, 2
+            ),
+            "risk_level": record.risk_level,
+            "created_at": record.created_at.isoformat(),
+        }
+        for record in records
+    ]
