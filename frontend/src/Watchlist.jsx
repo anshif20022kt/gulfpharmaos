@@ -8,19 +8,11 @@ const statusStyle = {
   Delivered: { text: 'text-emerald-600', bar: 'bg-emerald-500' },
 }
 
-const shipments = [
-  { batch: 'GP-24118', product: 'Insulin (2-8°C)', mode: 'Air', from: 'BOM', fromCity: 'Mumbai', to: 'DXB', toCity: 'Dubai', eta: '28/11/2026', status: 'In Transit', progress: 70, exception: null },
-  { batch: 'GP-24107', product: 'Vaccines (2-8°C)', mode: 'Sea', from: 'ANR', fromCity: 'Antwerp', to: 'AUH', toCity: 'Abu Dhabi', eta: '02/12/2026', status: 'Booked', progress: 15, exception: 'Delay risk' },
-  { batch: 'GP-24093', product: 'Biologics (2-8°C)', mode: 'Air', from: 'FRA', fromCity: 'Frankfurt', to: 'DXB', toCity: 'Dubai', eta: '26/11/2026', status: 'In Transit', progress: 85, exception: 'Temperature breach' },
-  { batch: 'GP-24081', product: 'Antibiotics (15-25°C)', mode: 'Road', from: 'DXB', fromCity: 'Dubai', to: 'RUH', toCity: 'Riyadh', eta: '27/11/2026', status: 'In Transit', progress: 55, exception: 'Missing documents' },
-  { batch: 'GP-24066', product: 'Oncology drugs (2-8°C)', mode: 'Air', from: 'ZRH', fromCity: 'Zurich', to: 'DXB', toCity: 'Dubai', eta: '24/11/2026', status: 'Delivered', progress: 100, exception: null },
-]
-
-function Table() {
+function Table({ shipments, focusBatch, onSelect }) {
   return (
     <div className="flex-[2] rounded-2xl bg-white p-6 shadow-sm">
       <h2 className="mb-1 text-lg font-bold text-slate-800">My Watchlist</h2>
-      <p className="mb-4 text-xs text-slate-400">Sample data</p>
+      <p className="mb-4 text-xs text-slate-400">Live data · click a row to focus it</p>
       <table className="w-full text-left text-sm">
         <thead>
           <tr className="text-xs text-slate-400">
@@ -32,11 +24,15 @@ function Table() {
           </tr>
         </thead>
         <tbody>
-          {shipments.map((s, i) => {
-            const Mode = modeIcon[s.mode]
-            const style = statusStyle[s.status]
+          {shipments.map((s) => {
+            const Mode = modeIcon[s.mode] || Truck
+            const style = statusStyle[s.status] || statusStyle.Booked
             return (
-              <tr key={s.batch} className={'border-t border-slate-100 ' + (i === 0 ? 'bg-teal-50/50' : '')}>
+              <tr
+                key={s.batch}
+                onClick={() => onSelect(s.batch)}
+                className={'cursor-pointer border-t border-slate-100 hover:bg-slate-50 ' + (s.batch === focusBatch ? 'bg-teal-50/60' : '')}
+              >
                 <td className="py-3 pr-3">
                   <div className="font-semibold text-slate-800">{s.batch}</div>
                   <div className="text-xs text-slate-500">{s.product}</div>
@@ -74,43 +70,57 @@ function Table() {
           })}
         </tbody>
       </table>
+      {shipments.length === 0 && (
+        <div className="py-10 text-center text-sm text-slate-400">No shipments match your filter.</div>
+      )}
     </div>
   )
 }
 
-function ShipmentFocus() {
+function ShipmentFocus({ shipment }) {
+  const t = shipment.progress / 100
+  const p0 = [30, 90]
+  const p1 = [150, -10]
+  const p2 = [270, 60]
+  const x = (1 - t) * (1 - t) * p0[0] + 2 * (1 - t) * t * p1[0] + t * t * p2[0]
+  const y = (1 - t) * (1 - t) * p0[1] + 2 * (1 - t) * t * p1[1] + t * t * p2[1]
+  const inRange = shipment.temp >= shipment.range[0] && shipment.temp <= shipment.range[1]
+
   return (
     <div className="flex-1 rounded-2xl bg-white p-6 shadow-sm">
       <h2 className="mb-1 text-lg font-bold text-slate-800">Shipment in Focus</h2>
-      <p className="mb-4 text-xs text-slate-400">GP-24118 · Mumbai → Dubai · ETA in 3 days</p>
+      <p className="mb-4 text-xs text-slate-400">
+        {shipment.batch} · {shipment.fromCity} → {shipment.toCity} · ETA {shipment.eta}
+      </p>
 
       <svg viewBox="0 0 300 120" className="w-full">
         <rect width="300" height="120" rx="12" fill="#f0fdfa" />
-        <path d="M30 90 C 90 20, 190 20, 270 60" stroke="#99f6e4" strokeWidth="3" fill="none" strokeDasharray="6 6" />
-        <path d="M30 90 C 70 40, 130 25, 190 35" stroke="#0d9488" strokeWidth="3" fill="none" />
+        <path d="M30 90 Q150 -10 270 60" stroke="#99f6e4" strokeWidth="3" fill="none" strokeDasharray="6 6" />
         <circle cx="30" cy="90" r="6" fill="#0d9488" />
         <circle cx="270" cy="60" r="6" fill="#94a3b8" />
-        <circle cx="190" cy="35" r="9" fill="#ffffff" stroke="#0d9488" strokeWidth="3" />
-        <text x="30" y="110" fontSize="10" fill="#475569">BOM</text>
-        <text x="262" y="82" fontSize="10" fill="#475569">DXB</text>
+        <circle cx={x} cy={y} r="9" fill="#ffffff" stroke="#0d9488" strokeWidth="3" />
+        <text x="30" y="110" fontSize="10" fill="#475569">{shipment.from}</text>
+        <text x="256" y="82" fontSize="10" fill="#475569">{shipment.to}</text>
       </svg>
 
       <div className="mt-4 flex items-center gap-3 rounded-xl bg-slate-50 p-4">
-        <Thermometer className="text-teal-600" />
+        <Thermometer className={inRange ? 'text-teal-600' : 'text-red-500'} />
         <div>
-          <div className="text-2xl font-bold text-slate-800">4.2°C</div>
-          <div className="text-xs text-slate-500">Required range 2–8°C · within range</div>
+          <div className={'text-2xl font-bold ' + (inRange ? 'text-slate-800' : 'text-red-600')}>{shipment.temp}°C</div>
+          <div className="text-xs text-slate-500">
+            Required range {shipment.range[0]}–{shipment.range[1]}°C · {inRange ? 'within range' : 'OUT OF RANGE'}
+          </div>
         </div>
       </div>
     </div>
   )
 }
 
-export default function Watchlist() {
+export default function Watchlist({ shipments, focus, onSelect }) {
   return (
     <div className="mt-6 flex gap-6">
-      <Table />
-      <ShipmentFocus />
+      <Table shipments={shipments} focusBatch={focus.batch} onSelect={onSelect} />
+      <ShipmentFocus shipment={focus} />
     </div>
   )
 }
