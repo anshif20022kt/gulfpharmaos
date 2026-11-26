@@ -73,6 +73,7 @@ Then open the address shown by Vite (usually http://localhost:5173).
 | GET | `/api/ml/history` | Previous predictions |
 | GET | `/api/ml/feature-importance` | Which factors matter most to the model |
 | GET | `/api/ml/delay-by-mode` | Historical delay rate by transport mode |
+| GET | `/api/ml/compare?group_by=...` | Compare shipment groups (transport mode, documentation, customs risk) |
 
 ## Limitations
 
