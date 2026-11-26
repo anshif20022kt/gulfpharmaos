@@ -20,7 +20,7 @@ import MLPrediction from './MLPrediction'
 import MLInsights from './MLInsights'
 import { matchesFilter } from './filters'
 import usePersistentState from './usePersistentState'
-import { shipments, initialNotifications } from './data'
+import { shipments, initialNotifications, dataSource } from './data'
 import {
   DocumentsPage,
   ColdChainPage,
@@ -99,7 +99,7 @@ export default function App() {
         <header className="flex items-center justify-between">
           <div>
             <h1 className="text-2xl font-bold text-slate-800">{page}</h1>
-            <p className="text-sm text-slate-400">Live data from the GulfPharmaOS database</p>
+            <p className="text-sm text-slate-400">{dataSource === 'database' ? 'Shipment data from the GulfPharmaOS database' : 'Demo mode · sample data'}</p>
           </div>
           {page === 'Dashboard' && (
             <div className="flex items-center gap-2">
