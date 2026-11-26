@@ -84,7 +84,7 @@ export default function App() {
         <header className="flex items-center justify-between">
           <div>
             <h1 className="text-2xl font-bold text-slate-800">{page}</h1>
-            <p className="text-sm text-slate-400">Sample data · GulfPharmaOS demo</p>
+            <p className="text-sm text-slate-400">Live data from the GulfPharmaOS database</p>
           </div>
           {page === 'Dashboard' && (
             <div className="flex items-center gap-2">

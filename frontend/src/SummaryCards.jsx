@@ -1,18 +1,7 @@
 import { Package, AlertTriangle, ChevronRight } from 'lucide-react'
+import { shipments } from './data'
 
-const shipmentStats = [
-  { label: 'Booked', value: 10 },
-  { label: 'In Transit', value: 10 },
-  { label: 'Received', value: 8 },
-  { label: 'Delivered', value: 2 },
-]
-
-const exceptionStats = [
-  { label: 'Delay Risk', value: 5 },
-  { label: 'Temperature Breach', value: 3 },
-  { label: 'Expiry Risk', value: 2 },
-  { label: 'Missing Documents', value: 2 },
-]
+const count = (fn) => shipments.filter(fn).length
 
 function StatCard({ icon: Icon, iconStyle, total, title, rows }) {
   return (
@@ -29,10 +18,7 @@ function StatCard({ icon: Icon, iconStyle, total, title, rows }) {
 
       <div className="flex-1 divide-y divide-slate-100">
         {rows.map((row) => (
-          <div
-            key={row.label}
-            className="flex items-center justify-between py-2 text-sm"
-          >
+          <div key={row.label} className="flex items-center justify-between py-2 text-sm">
             <span className="text-slate-600">{row.label}</span>
             <span className="flex items-center gap-1 font-semibold text-slate-800">
               {row.value}
@@ -46,19 +32,31 @@ function StatCard({ icon: Icon, iconStyle, total, title, rows }) {
 }
 
 export default function SummaryCards() {
+  const shipmentStats = [
+    { label: 'Booked', value: count((s) => s.status === 'Booked') },
+    { label: 'In Transit', value: count((s) => s.status === 'In Transit') },
+    { label: 'Delivered', value: count((s) => s.status === 'Delivered') },
+    { label: 'Out of temperature range', value: count((s) => s.temp < s.range[0] || s.temp > s.range[1]) },
+  ]
+
+  const exceptionStats = ['Delay risk', 'Temperature breach', 'Expiry risk', 'Missing documents'].map((label) => ({
+    label,
+    value: count((s) => s.exception === label),
+  }))
+
   return (
     <div className="mt-6 flex gap-6">
       <StatCard
         icon={Package}
         iconStyle="bg-teal-50 text-teal-600"
-        total={30}
+        total={shipments.length}
         title="Total Shipments"
         rows={shipmentStats}
       />
       <StatCard
         icon={AlertTriangle}
         iconStyle="bg-red-50 text-red-500"
-        total={12}
+        total={count((s) => s.exception)}
         title="Shipments with Exceptions"
         rows={exceptionStats}
       />
