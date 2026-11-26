@@ -12,6 +12,7 @@ from sqlalchemy.orm import Mapped, Session, mapped_column
 
 from database import Base, engine, get_db
 from models import Shipment
+from tasks_api import create_tasks_for_check, sync_tasks_for_decision
 
 router = APIRouter()
 
@@ -242,6 +243,7 @@ async def check_documents(
     db.add(record)
     db.commit()
     db.refresh(record)
+    create_tasks_for_check(db, record)
     return to_dict(record)
 
 
@@ -262,6 +264,7 @@ def decide(check_id: int, body: Decision, db: Session = Depends(get_db)):
         raise HTTPException(status_code=404, detail="Check not found")
     record.status = body.decision
     record.decided_at = None if body.decision == "pending" else datetime.now(timezone.utc)
+    sync_tasks_for_decision(db, record)
     db.commit()
     db.refresh(record)
     return to_dict(record)

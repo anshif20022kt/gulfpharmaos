@@ -125,3 +125,8 @@ app.include_router(notifications_router)
 from documents_api import router as documents_router
 
 app.include_router(documents_router)
+
+
+from tasks_api import router as tasks_router
+
+app.include_router(tasks_router)

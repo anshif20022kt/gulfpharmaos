@@ -1,3 +1,4 @@
+import TasksCard from './TasksCard'
 import { useEffect, useState } from 'react'
 import { Upload, AlertTriangle, CircleCheck } from 'lucide-react'
 
@@ -225,6 +226,7 @@ export default function DocumentsLive() {
           </div>
         )}
       </Card>
+      <TasksCard />
     </>
   )
 }
