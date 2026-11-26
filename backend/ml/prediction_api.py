@@ -220,3 +220,125 @@ def compare(group_by: Literal["transport_mode", "documentation_complete", "custo
         }
         for _, row in grouped.iterrows()
     ]
+
+
+import io
+
+from fastapi import File, UploadFile
+
+BATCH_COLUMNS = [
+    "transport_mode",
+    "planned_transit_days",
+    "route_risk_score",
+    "carrier_reliability_score",
+    "customs_risk_score",
+    "weather_risk_score",
+    "documentation_complete",
+    "departure_delay_hours",
+    "congestion_score",
+    "handover_count",
+]
+BATCH_SCORE_COLUMNS = [
+    "route_risk_score",
+    "carrier_reliability_score",
+    "customs_risk_score",
+    "weather_risk_score",
+    "congestion_score",
+]
+BATCH_MAX_ROWS = 1000
+
+
+@router.post("/predict-batch")
+async def predict_batch(file: UploadFile = File(...)):
+    model = get_model()
+
+    if not file.filename or not file.filename.lower().endswith(".csv"):
+        raise HTTPException(status_code=400, detail="Please upload a .csv file.")
+
+    raw = await file.read()
+    if len(raw) > 2_000_000:
+        raise HTTPException(status_code=400, detail="File is too large (maximum 2 MB).")
+
+    try:
+        df = pd.read_csv(io.BytesIO(raw))
+    except Exception:
+        raise HTTPException(status_code=400, detail="Could not read the CSV file.")
+
+    missing = [c for c in BATCH_COLUMNS if c not in df.columns]
+    if missing:
+        raise HTTPException(
+            status_code=400,
+            detail="Missing columns: " + ", ".join(missing),
+        )
+    if len(df) == 0:
+        raise HTTPException(status_code=400, detail="The CSV file has no rows.")
+    if len(df) > BATCH_MAX_ROWS:
+        raise HTTPException(
+            status_code=400,
+            detail=f"Too many rows ({len(df)}). Maximum is {BATCH_MAX_ROWS}.",
+        )
+
+    features = df[BATCH_COLUMNS].copy()
+    features["transport_mode"] = features["transport_mode"].astype(str).str.strip().str.title()
+    features["documentation_complete"] = (
+        features["documentation_complete"]
+        .astype(str)
+        .str.strip()
+        .str.lower()
+        .map({"1": 1, "1.0": 1, "true": 1, "yes": 1, "0": 0, "0.0": 0, "false": 0, "no": 0})
+    )
+    for col in BATCH_COLUMNS:
+        if col not in ("transport_mode",):
+            features[col] = pd.to_numeric(features[col], errors="coerce")
+
+    invalid = (
+        features.isna().any(axis=1)
+        | ~features["transport_mode"].isin(["Air", "Sea", "Road"])
+        | (features[BATCH_SCORE_COLUMNS] < 0).any(axis=1)
+        | (features[BATCH_SCORE_COLUMNS] > 100).any(axis=1)
+        | (features["planned_transit_days"] <= 0)
+        | (features["departure_delay_hours"] < 0)
+        | (features["handover_count"] < 0)
+    )
+    if invalid.any():
+        bad_rows = [str(i + 2) for i in features.index[invalid][:5]]
+        raise HTTPException(
+            status_code=400,
+            detail=(
+                f"{int(invalid.sum())} row(s) have missing or invalid values "
+                f"(first ones at file rows: {', '.join(bad_rows)}). "
+                "Transport mode must be Air, Sea or Road, scores must be 0-100."
+            ),
+        )
+
+    probabilities = model.predict_proba(features)[:, 1]
+    predictions = model.predict(features)
+
+    labels = df["batch"].astype(str).tolist() if "batch" in df.columns else [
+        str(i + 1) for i in range(len(df))
+    ]
+
+    rows = []
+    for label, mode, pred, prob in zip(
+        labels, features["transport_mode"], predictions, probabilities
+    ):
+        prob = float(prob)
+        level = "High" if prob >= 0.70 else "Medium" if prob >= 0.40 else "Low"
+        rows.append(
+            {
+                "id": label,
+                "transport_mode": mode,
+                "result": "Delayed" if int(pred) else "On time",
+                "delay_probability_percent": round(prob * 100, 2),
+                "risk_level": level,
+            }
+        )
+
+    return {
+        "total": len(rows),
+        "delayed": sum(1 for r in rows if r["result"] == "Delayed"),
+        "high_risk": sum(1 for r in rows if r["risk_level"] == "High"),
+        "average_probability_percent": round(float(probabilities.mean()) * 100, 1),
+        "rows": rows,
+        "disclaimer": "Experimental predictions based on synthetic training data.",
+    }

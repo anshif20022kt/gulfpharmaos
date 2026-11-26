@@ -73,6 +73,8 @@ Then open the address shown by Vite (usually http://localhost:5173).
 | GET | `/api/ml/history` | Previous predictions |
 | GET | `/api/ml/feature-importance` | Which factors matter most to the model |
 | GET | `/api/ml/delay-by-mode` | Historical delay rate by transport mode |
+| POST | `/api/ml/predict-batch` | Upload a CSV (max 1,000 rows) and get a delay risk for every row |
+| GET | `/api/ml/compare?group_by=...` | Compare shipment groups (transport mode, documentation, customs risk) |
 | GET | `/api/ml/compare?group_by=...` | Compare shipment groups (transport mode, documentation, customs risk) |
 
 ## Limitations
@@ -85,6 +87,5 @@ Then open the address shown by Vite (usually http://localhost:5173).
 ## Possible next steps
 
 - Train on real historical shipment data and validate the model
-- Batch CSV predictions
 - Real email and SMS alerts
 - User accounts and roles

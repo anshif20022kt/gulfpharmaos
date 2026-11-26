@@ -95,7 +95,7 @@ export function DocumentsPage() {
   )
 }
 
-export function ColdChainPage() {
+export function ColdChainPage({ onOpenML }) {
   const [onlyBreaches, setOnlyBreaches] = useState(false)
 
   const filtered = shipments.filter(s => {
@@ -105,6 +105,28 @@ export function ColdChainPage() {
 
   return (
     <Card title="Cold chain monitoring" note="Latest temperature readings per shipment">
+      <div className="mb-5 grid gap-4 sm:grid-cols-3">
+        <div className="rounded-xl bg-emerald-50 p-4">
+          <p className="text-xs font-medium text-emerald-700">In range</p>
+          <p className="text-2xl font-bold text-emerald-700">
+            {shipments.filter(s => s.temp >= s.range[0] && s.temp <= s.range[1]).length}
+          </p>
+        </div>
+        <div className="rounded-xl bg-red-50 p-4">
+          <p className="text-xs font-medium text-red-600">Temperature breaches</p>
+          <p className="text-2xl font-bold text-red-600">
+            {shipments.filter(s => s.temp < s.range[0] || s.temp > s.range[1]).length}
+          </p>
+        </div>
+        <button
+          type="button"
+          onClick={() => onOpenML && onOpenML()}
+          className="rounded-xl bg-teal-600 p-4 text-left text-white hover:bg-teal-700"
+        >
+          <p className="text-xs font-medium text-teal-100">ML tool</p>
+          <p className="text-sm font-semibold">Predict delay risk →</p>
+        </button>
+      </div>
       <label className="mb-4 flex items-center gap-2 text-sm">
         <input type="checkbox" checked={onlyBreaches} onChange={e => setOnlyBreaches(e.target.checked)} />
         Show only temperature breaches
@@ -170,12 +192,22 @@ export function TrackPage() {
           >
             <strong>{x.batch}</strong>
             <p className="text-xs text-slate-500">{x.from} → {x.to}</p>
+            {x.exception && (
+              <span className="mt-1 inline-block rounded-full bg-red-50 px-2 py-0.5 text-xs font-medium text-red-600">
+                {x.exception}
+              </span>
+            )}
           </button>
         ))}
       </div>
 
       <Card title={`Tracking: ${s.batch}`} note={`${s.fromCity} → ${s.toCity} · ETA ${s.eta}`}>
         <div className="mb-6 text-3xl font-bold text-teal-600">{s.progress}%</div>
+        {s.exception && (
+          <span className="mb-4 inline-block rounded-full bg-red-50 px-3 py-1 text-sm font-medium text-red-600">
+            {s.exception}
+          </span>
+        )}
         <div className="h-2 rounded-full bg-slate-100">
           <div className="h-2 rounded-full bg-teal-600" style={{ width: `${s.progress}%` }} />
         </div>

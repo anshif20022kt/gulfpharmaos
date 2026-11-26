@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import PredictionHistory from './PredictionHistory.jsx'
+import BatchPrediction from './BatchPrediction.jsx'
 import { Activity, AlertTriangle, CheckCircle2, LoaderCircle } from 'lucide-react'
 
 const initialForm = {
@@ -206,6 +207,7 @@ export default function MLPrediction() {
         )}
       </div>
     </div>
+    <BatchPrediction />
     <PredictionHistory refreshKey={historyKey} />
     </div>
   )

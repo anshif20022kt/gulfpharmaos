@@ -167,7 +167,7 @@ export default function App() {
         {page === 'ML Predictions' && <MLPrediction />}
         {page === 'Track & Trace' && <TrackPage />}
         {page === 'Documents' && <DocumentsLive />}
-        {page === 'Cold Chain' && <ColdChainPage />}
+        {page === 'Cold Chain' && <ColdChainPage onOpenML={() => setPage('ML Predictions')} />}
         {page === 'Quotes' && <QuotesPage />}
         {page === 'Notifications' && (
           <NotificationsPage notifications={notifications} setNotifications={setNotifications} hideBreach={!breachAlerts} />
