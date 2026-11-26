@@ -69,6 +69,19 @@ export default function App() {
   })
   const focus = shipments.find((s) => s.batch === focusBatch) || shipments[0]
 
+  const sourceText = dataSource === 'database' ? 'Shipment data from the GulfPharmaOS database' : 'Demo mode · sample data'
+  const pageNotes = {
+    Dashboard: sourceText,
+    Analytics: 'Shipment charts and ML insights · ML data is synthetic',
+    'ML Predictions': 'Experimental delay model · Trained on synthetic data',
+    'Track & Trace': sourceText,
+    Documents: 'Shipment document checks',
+    'Cold Chain': sourceText,
+    Quotes: 'Illustrative rates only',
+    Notifications: 'Shipment alerts and document checks',
+    Settings: 'Preferences saved in this browser',
+  }
+
   const count = (m) => (m === 'All' ? shipments.length : shipments.filter((s) => s.mode === m).length)
 
   return (
@@ -99,7 +112,7 @@ export default function App() {
         <header className="flex items-center justify-between">
           <div>
             <h1 className="text-2xl font-bold text-slate-800">{page}</h1>
-            <p className="text-sm text-slate-400">{dataSource === 'database' ? 'Shipment data from the GulfPharmaOS database' : 'Demo mode · sample data'}</p>
+            <p className="text-sm text-slate-400">{pageNotes[page]}</p>
           </div>
           {page === 'Dashboard' && (
             <div className="flex items-center gap-2">

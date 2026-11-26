@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Upload, AlertTriangle, CircleCheck } from 'lucide-react'
+import { Upload, AlertTriangle, Info } from 'lucide-react'
 import { shipments } from './data'
 
 function Card({ title, note, children }) {
@@ -104,7 +104,7 @@ export function ColdChainPage() {
   })
 
   return (
-    <Card title="Cold chain monitoring" note="Latest sensor readings · Sample data">
+    <Card title="Cold chain monitoring" note="Latest temperature readings per shipment">
       <label className="mb-4 flex items-center gap-2 text-sm">
         <input type="checkbox" checked={onlyBreaches} onChange={e => setOnlyBreaches(e.target.checked)} />
         Show only temperature breaches
@@ -251,7 +251,11 @@ export function NotificationsPage({ notifications, setNotifications, hideBreach 
               (n.level === 'critical' ? 'border-red-500' : n.level === 'warning' ? 'border-amber-400' : 'border-slate-300') +
               (n.read ? ' bg-slate-50 text-slate-400' : ' bg-white shadow-sm')}
           >
-            {n.level === 'critical' ? <AlertTriangle size={18} /> : <CircleCheck size={18} />}
+            {n.level === 'critical'
+              ? <AlertTriangle size={18} className="text-red-500" />
+              : n.level === 'warning'
+                ? <AlertTriangle size={18} className="text-amber-500" />
+                : <Info size={18} className="text-slate-400" />}
             {n.text}
             {n.read && <span className="ml-auto">Read</span>}
           </button>
