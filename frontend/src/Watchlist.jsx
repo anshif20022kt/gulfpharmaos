@@ -12,7 +12,7 @@ function Table({ shipments, focusBatch, onSelect }) {
   return (
     <div className="flex-[2] rounded-2xl bg-white p-6 shadow-sm">
       <h2 className="mb-1 text-lg font-bold text-slate-800">My Watchlist</h2>
-      <p className="mb-4 text-xs text-slate-400">Live data · click a row to focus it</p>
+      <p className="mb-4 text-xs text-slate-400">Click a row to focus it</p>
       <table className="w-full text-left text-sm">
         <thead>
           <tr className="text-xs text-slate-400">
