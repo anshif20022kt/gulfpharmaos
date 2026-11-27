@@ -1,5 +1,7 @@
 # GulfPharmaOS
 
+**Live demo:** https://gulfpharmaos.onrender.com (free hosting, so the first load can take about a minute)
+
 A pharma logistics dashboard for the Gulf region. It tracks shipments, cold chain status, documents, quotes and alerts, and includes an experimental machine learning model that estimates shipment delay risk.
 
 > **Important:** The ML model is trained on a **synthetic dataset**. Its predictions are for demonstration only and must not be used for real operational decisions.
