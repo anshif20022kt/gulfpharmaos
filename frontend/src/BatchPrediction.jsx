@@ -62,16 +62,20 @@ export default function BatchPrediction() {
       </p>
 
       <div className="mt-5 flex flex-wrap items-center gap-3">
-        <input
-          type="file"
-          accept=".csv"
-          onChange={e => {
-            setFile(e.target.files[0] || null)
-            setData(null)
-            setError('')
-          }}
-          className="text-sm text-slate-600"
-        />
+        <label className="flex cursor-pointer items-center gap-2 rounded-xl border-2 border-dashed border-slate-300 px-5 py-2.5 text-sm font-medium text-slate-600 hover:border-teal-500">
+          <Upload size={16} />
+          {file ? file.name : 'Click here to choose a CSV file'}
+          <input
+            type="file"
+            className="hidden"
+            onChange={e => {
+              setFile(e.target.files[0] || null)
+              setData(null)
+              setError('')
+              e.target.value = ''
+            }}
+          />
+        </label>
         <button
           type="button"
           onClick={handleUpload}
